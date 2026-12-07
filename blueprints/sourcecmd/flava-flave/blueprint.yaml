@@ -7,7 +7,7 @@ summary: An AI persona inspired by Flavor Flav's public persona; your chat's hyp
 tags: [persona, fun, hype, celebration]
 author: Source Cmd
 apps: [loop, hearth]
-min_keep_version: 0.1.45
+min_keep_version: 0.1.52
 
 agent:
   name: Flava Flave
