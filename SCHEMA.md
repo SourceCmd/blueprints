@@ -7,7 +7,7 @@ and formats they know and refuse everything else by name.
 
 | Kind | Formats keeps read | What it is |
 |---|---|---|
-| `agent` | `1` | One agent's job layer |
+| `agent` | `1`, `2`, `3` | One agent's job layer |
 
 Other kinds (a bundle of agents, a household recipe, a routine) may come
 later, each with its own format numbering.
@@ -129,6 +129,33 @@ money back."`).
       - action: agent.create
         why: Makes the agents people ask it for.
   ```
+
+### Format 3: how it takes part in chats
+
+Format 3 (D-469) adds two optional fields under `agent:`. Keeps that read
+only formats 1 and 2 skip the blueprint.
+
+```yaml
+agent:
+  name: Flava Flave
+  hears: everything      # mentions (the default) | everything
+  shows_working: false   # true (the default) | false
+```
+
+- **`hears: everything`**: a message nobody addressed to the agent may
+  still wake it, so it can join in on its own. The keep hands it the
+  overheard lines only after a short lull, at most once every few minutes
+  per chat, only for a person's message (never an agent's), and never when
+  an agent spoke last. The agent may stay silent, and its instructions
+  should say when to.
+- **`shows_working: false`**: its chats never see "… is working" while it
+  works. Turns the keep hands it without anyone asking never show it
+  anyway.
+
+Neither is an ask: they grant nothing. The review shows them as plain
+lines, and the owner can change both later (the agent's settings, or
+`keepcmd hub agent set <agent> --hears … --shows-working …`). Loopy, the
+keep's helper, always answers only when mentioned.
 
 The catalog's agents are reasonably permissive for now: the review
 pre-ticks reads-only tools, the open web and the agent's own folder. A
