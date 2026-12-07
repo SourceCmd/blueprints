@@ -47,7 +47,7 @@ BLUEPRINTS_DIR = os.path.join(REPO_ROOT, "blueprints")
 FILE_NAME = "blueprint.yaml"
 MAX_BYTES = 64 << 10
 
-FORMATS = {"agent": [1, 2]}
+FORMATS = {"agent": [1, 2, 3]}
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}/[a-z0-9][a-z0-9-]{0,63}$")
 SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
@@ -67,6 +67,9 @@ TOP = {"kind", "format", "id", "version", "display_name", "summary", "tags",
        "author", "apps", "min_keep_version", "agent", "personal_hints",
        "runs_on", "skills", "asks", "needs"}
 AGENT = {"name", "persona", "job", "instructions"}
+# Format 3 (D-469): whether the agent hears every message, and whether it
+# shows when it's working.
+AGENT_3 = AGENT | {"hears", "shows_working"}
 RUNS_ON = {"harnesses", "model", "prefer_models"}
 SKILL = {"skill", "version"}
 ASKS = {"tools", "network", "own_folder", "folders", "manage"}
@@ -174,7 +177,7 @@ def fold(s):
 
 
 def validate(doc, p):
-    """The format: SCHEMA.md, agent formats 1 and 2."""
+    """The format: SCHEMA.md, agent formats 1 to 3."""
     if not isinstance(doc, dict):
         p.add("not a YAML mapping")
         return None
@@ -221,7 +224,11 @@ def validate(doc, p):
     if mkv is not None and (not isinstance(mkv, str) or not SEMVER_RE.match(mkv)):
         p.add("min_keep_version must be semver (0.9.0)")
 
-    agent = check_keys(p, doc.get("agent"), AGENT, "agent")
+    agent = check_keys(p, doc.get("agent"), AGENT_3 if fmt >= 3 else AGENT, "agent")
+    if "hears" in agent and agent["hears"] not in ("mentions", "everything"):
+        p.add("agent.hears is mentions or everything")
+    if "shows_working" in agent and not isinstance(agent["shows_working"], bool):
+        p.add("agent.shows_working is true or false")
     check_text(p, "agent.name", agent.get("name"), 60, True)
     check_text(p, "agent.persona", agent.get("persona"), 4 << 10, False)
     check_text(p, "agent.job", agent.get("job"), 120, True)
