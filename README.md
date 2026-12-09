@@ -33,6 +33,7 @@ financial advice.
 | `sourcecmd/rally` | Court booker | Finds, books and cancels courts at your racquet club when you or your playing partners ask in a chat; every booking and cancellation asks you first. Needs the `verge_labs/club_automation` plugin |
 | `sourcecmd/nixie` | Photo frame keeper | Looks after your Nixplay frames and sends photos to your family's when you or they ask in a chat; every send and change asks you first. Needs the `verge_labs/nixplay` plugin |
 | `sourcecmd/flava-flave` | Hype Man | An AI persona inspired by Flavor Flav's public persona: hypes every win in your chat with a "Yeeeah boyyy!", a clock for the occasion ("It's PROMOTION O'CLOCK!") and a Hall of Fame. Hears every message and jumps in on a win, without being @-mentioned (needs Keep Cmd 0.1.52) |
+| `sourcecmd/gusto` | Sous chef | An invented character: a Creole sous chef you talk to while you cook, mostly by voice. Walks a recipe one step at a time, scales, converts and substitutes, rescues sauces, times a dinner to land on the hour, and puts clean recipe cards on your kitchen screen. Best with a Home Assistant voice speaker and a household screen; works in a chat too |
 
 **The Chief of Staff** asks for rights over your other agents (`asks.manage`
 in [SCHEMA.md](SCHEMA.md)): create agents in your space, change an agent's
