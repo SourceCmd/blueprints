@@ -53,13 +53,16 @@ would any other agent.
 
 ```
 blueprints/<namespace>/<slug>/blueprint.yaml   one file per blueprint; the path is its id
+blueprints/<namespace>/<slug>/photo.jpg        its photo (format 4), when it has one
 SCHEMA.md                                       the format, per kind and format version
 scripts/build-index.py                          lint and build the signed index
 scripts/release.sh                              build a release into dist/
 scripts/sign-index.sh                           sign the index (where the key lives)
+tests/                                          the build's tests: python3 -m unittest discover -s tests
+art/                                            photos not yet in a blueprint, and their originals
 ```
 
-The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, `format: 1`, strict,
+The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, formats 1 to 4, strict,
 job layer only.
 
 ## Curation
@@ -101,8 +104,9 @@ before it's published):
 A release is built with `scripts/release.sh <catalog_version>` (a date,
 `2026.10.08`, or `2026.10.08.1` for a second release that day). It
 validates every file and writes `dist/index.json` (each blueprint's id,
-kind, format, version, summary and the sha256 of its file),
-`dist/catalog.tar.gz` (the `blueprints/` tree) and an unpacked copy.
+kind, format, version, summary and the sha256 of each of its files,
+`blueprint.yaml` and any `photo.jpg`), `dist/catalog.tar.gz` (the
+`blueprints/` tree, photos included) and an unpacked copy.
 
 The index is signed with the **catalog key**, the same Ed25519 key set as
 the plugin catalog: its public halves are compiled into every keepcmd

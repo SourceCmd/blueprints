@@ -3,11 +3,12 @@
 # Build a catalog release: validate every blueprint and write, in dist/,
 #
 #   index.json       the index: every blueprint's id, kind, format, version,
-#                    summary and the sha256 of its file
+#                    summary and the sha256 of each of its files
+#                    (blueprint.yaml, and a format-4 photo.jpg)
 #   index.json.sig   the detached Ed25519 signature over index.json's exact
 #                    bytes (only when a catalog signing key is on this
 #                    machine; see scripts/sign-index.sh)
-#   catalog.tar.gz   the blueprints/ tree, which keeps check file by file
+#   catalog.tar.gz   the blueprints/ tree, photos included, which keeps check file by file
 #                    against the index
 #   blueprints/      the same files, unpacked, for people browsing
 #
