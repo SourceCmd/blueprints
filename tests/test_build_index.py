@@ -197,6 +197,154 @@ class Format4(unittest.TestCase):
         self.assertTrue(any("needs.displays.why is 301 bytes" in m for m in got), got)
 
 
+MODULES = """modules:
+  - module: sourcecmd/step_by_step
+    version: 1.0.0
+  - module: sourcecmd/lists
+    version: 1.0.0
+"""
+
+INSTRUCTIONS_WITH = """kind: agent
+format: %(format)d
+id: sourcecmd/sample
+version: 1.0.0
+display_name: Sample
+summary: A sample blueprint for the tests.
+author: Source Cmd
+apps: [loop, hearth]
+agent:
+  name: Sample
+  job: Sample
+  persona: %(persona)s
+  instructions: |
+    ## What you do
+    %(instructions)s
+"""
+
+
+def linted(text):
+    """validate, then the catalog's lint, as the build runs them."""
+    import yaml
+    p = bi.Problems("t")
+    doc = bi.validate(yaml.safe_load(text), p)
+    if doc is not None and not p.items:
+        bi.lint(doc, "blueprints/sourcecmd/sample/blueprint.yaml", p)
+    return p.items
+
+
+class Format5(unittest.TestCase):
+    def assertHas(self, got, want):
+        self.assertTrue(any(want in m for m in got), "%r not in %r" % (want, got))
+
+    def test_modules_pass(self):
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": FORMAT_4 + MODULES}), [])
+
+    def test_no_modules_pass(self):
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": ""}), [])
+
+    def test_format_4_fields_still_read(self):
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": FORMAT_4}), [])
+
+    def test_skills_refused_by_name(self):
+        got = problems(GUSTO_LIKE % {"format": 5, "extra": "skills: []\n"})
+        self.assertEqual(got, ["field \"skills\" isn't read from format 5: catalog modules are listed under modules"])
+
+    def test_modules_refused_before_format_5(self):
+        got = problems(GUSTO_LIKE % {"format": 4, "extra": MODULES})
+        self.assertHas(got, "unknown field 'modules'")
+
+    def test_skills_still_read_before_format_5(self):
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 4, "extra": "skills: []\n"}), [])
+
+    def test_at_most_32(self):
+        many = "modules:\n" + "".join("  - module: sourcecmd/m%d\n    version: 1.0.0\n" % i for i in range(33))
+        self.assertHas(problems(GUSTO_LIKE % {"format": 5, "extra": many}), "at most 32 modules")
+        ok = "modules:\n" + "".join("  - module: sourcecmd/m%d\n    version: 1.0.0\n" % i for i in range(32))
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": ok}), [])
+
+    def test_no_duplicates(self):
+        twice = MODULES + "  - module: sourcecmd/lists\n    version: 1.1.0\n"
+        self.assertHas(problems(GUSTO_LIKE % {"format": 5, "extra": twice}), "module sourcecmd/lists is listed twice")
+
+    def test_module_shape(self):
+        for extra, want in (
+            ("modules:\n  - module: lists\n    version: 1.0.0\n", "modules[0].module must be a catalog module"),
+            ("modules:\n  - module: SourceCmd/lists\n    version: 1.0.0\n", "modules[0].module must be a catalog module"),
+            ("modules:\n  - module: sourcecmd/lists\n    version: '1.0'\n", "modules[0].version must be semver"),
+            ("modules:\n  - module: sourcecmd/lists\n", "modules[0].version must be semver"),
+            ("modules:\n  - module: sourcecmd/lists\n    version: 1.0.0\n    why: Lists.\n", "unknown field 'why' in modules[0]"),
+            ("modules: sourcecmd/lists\n", "modules must be a list"),
+        ):
+            self.assertHas(problems(GUSTO_LIKE % {"format": 5, "extra": extra}), want)
+        ok = "modules:\n  - module: sourcecmd/step_by_step\n    version: 1.0.0\n"
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": ok}), [])
+
+
+class Mechanics(unittest.TestCase):
+    """The lint against restated mechanics, from format 5."""
+
+    RESTATED = [
+        ("Run `keepcmd display publish --target <id> --type markdown --file card.md`.", "output.screens"),
+        ("Clear it with keepcmd display clear --target <id>.", "output.screens"),
+        ("keepcmd  display\n    scroll down", "output.screens"),
+        ("Check with `keepcmd display query`.", "output.screens"),
+        ("Run keepcmd display list first.", "output.screens"),
+        ('Hand over with `keepcmd voice handoff --to "DJ"`.', "channel.voice"),
+        ("Run keepcmd presence assert --human <id>.", "channel.voice.shared"),
+        ("Call `keepcmd resource invoke cal list_events '{}'`.", "resource.connections"),
+        ("Ask with keepcmd acquire --kind resource.", "core.permissions"),
+    ]
+    FINE = [
+        "Put the recipe card on the kitchen screen.",
+        "Hand the call to the DJ when it's music.",
+        "Run `keepcmd hh agent list` first.",
+        "The keepcmd display is in the kitchen.",
+        "Use keepcmd chat reply as the turn says.",
+    ]
+
+    def doc(self, fmt, instructions, persona="Calm."):
+        return INSTRUCTIONS_WITH % {"format": fmt, "instructions": instructions.replace("\n", "\n    "),
+                                    "persona": json.dumps(persona)}
+
+    def test_list_is_the_keeps(self):
+        with open(os.path.join(ROOT, "scripts", "mechanics.json")) as f:
+            items = json.load(f)["mechanics"]
+        self.assertEqual(sorted(m["module"] for m in items),
+                         ["channel.voice", "channel.voice.shared", "core.permissions",
+                          "output.screens", "resource.connections"])
+        for m in items:
+            self.assertEqual(sorted(m), ["command", "module", "pattern"])
+        self.assertEqual(len(bi.MECHANICS), len(items))
+
+    def test_restated_refused_from_format_5(self):
+        for text, module in self.RESTATED:
+            got = linted(self.doc(5, text))
+            self.assertTrue(any(m.startswith("agent.instructions names keepcmd") and module + " module" in m
+                                for m in got), (text, got))
+
+    def test_restated_in_persona_refused(self):
+        got = linted(self.doc(5, "Cooks.", persona="Always runs keepcmd acquire first."))
+        self.assertTrue(any(m.startswith("agent.persona names keepcmd acquire") for m in got), got)
+
+    def test_words_pass(self):
+        for text in self.FINE:
+            self.assertEqual(linted(self.doc(5, text)), [], text)
+
+    def test_older_formats_not_checked(self):
+        for text, _ in self.RESTATED:
+            self.assertEqual(linted(self.doc(4, text)), [], text)
+
+    def test_published_blueprints_restate_nothing(self):
+        import yaml
+        for rel, path, _ in bi.discover():
+            with open(path) as f:
+                doc = yaml.safe_load(f)
+            agent = doc.get("agent") or {}
+            for field in ("persona", "instructions"):
+                for rx, command, _ in bi.MECHANICS:
+                    self.assertIsNone(rx.search(agent.get(field) or ""), "%s %s names %s" % (rel, field, command))
+
+
 class Build(unittest.TestCase):
     """The whole build over a scratch copy of the repo with one format-4
     blueprint and its photo: the index lists the photo's hash and the

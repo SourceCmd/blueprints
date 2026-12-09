@@ -56,13 +56,14 @@ blueprints/<namespace>/<slug>/blueprint.yaml   one file per blueprint; the path 
 blueprints/<namespace>/<slug>/photo.jpg        its photo (format 4), when it has one
 SCHEMA.md                                       the format, per kind and format version
 scripts/build-index.py                          lint and build the signed index
+scripts/mechanics.json                          the keep's restated-mechanics list (blueprintcheck -mechanics)
 scripts/release.sh                              build a release into dist/
 scripts/sign-index.sh                           sign the index (where the key lives)
 tests/                                          the build's tests: python3 -m unittest discover -s tests
 art/                                            photos not yet in a blueprint, and their originals
 ```
 
-The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, formats 1 to 4, strict,
+The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, formats 1 to 5, strict,
 job layer only.
 
 ## Curation
@@ -95,6 +96,10 @@ before it's published):
   section saying it's an AI character. The lint refuses one without it.
 - **No personal data.** The lint refuses email addresses, phone numbers, IP
   addresses, home-folder paths and anything that looks like a secret.
+- **The job, not the keep's mechanics.** From format 5 a blueprint names
+  the catalog modules its job uses, and the lint refuses one whose persona
+  or instructions name a `keepcmd` command the keep's built-in modules
+  teach (SCHEMA.md, "Format 5").
 - **Made from a real agent.** Each entry is exported from an agent we set
   up and use, so the format never holds anything a live agent can't
   produce.

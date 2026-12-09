@@ -7,7 +7,7 @@ and formats they know and refuse everything else by name.
 
 | Kind | Formats keeps read | What it is |
 |---|---|---|
-| `agent` | `1`, `2`, `3`, `4` | One agent's job layer |
+| `agent` | `1`, `2`, `3`, `4`, `5` | One agent's job layer |
 
 Other kinds (a bundle of agents, a household recipe, a routine) may come
 later, each with its own format numbering.
@@ -58,9 +58,8 @@ runs_on:
   prefer_models:                  # optional, exact, per harness, best first
     claude-code: [claude-sonnet-5-5]
 
-skills:                           # skills from the plugin catalog, by slug and version
-  - skill: sourcecmd/citing_sources
-    version: 0.2.0
+skills: []                        # formats 1 to 4 only: none was ever published,
+                                  # and format 5 lists catalog modules instead
 
 asks:                             # what it would ask for, each with why
   tools:
@@ -218,6 +217,57 @@ needs:
   never block a create. `needs.voice` also adds "Reachable by voice" for
   the owner, pre-ticked; unticked, the agent isn't published for voice.
 
+### Format 5: catalog modules, and no restated mechanics
+
+Format 5 (D-474 phase 5) lists the **catalog modules** the job uses, in
+place of `skills`, which it took over. Keeps that read only formats 1 to 4
+skip the blueprint. Every format-4 field is read as before.
+
+```yaml
+kind: agent
+format: 5
+min_keep_version: 0.1.58
+
+modules:                          # at most 32, each module once
+  - module: sourcecmd/step_by_step  # <namespace>/<slug>, from the plugin catalog
+    version: 1.0.0                  # semver; the agent is pinned to it
+  - module: sourcecmd/timeline
+    version: 1.0.0
+```
+
+- **A catalog module** is a reusable way of doing a kind of job (walking
+  someone through steps, keeping a list, booking on the owner's behalf),
+  published in the signed plugin catalog (`SourceCmd/keepcmd-plugins`,
+  `modules/`). Its essentials go into the agent's startup instructions
+  under "Ways of working", and it ranks with the job. It grants nothing,
+  so it's no ask: the review lists it, and the keep pins the agent to the
+  version named. A module the keep doesn't have is left out at create
+  ("not on this Keep yet; skipped"). The owner can add or remove modules
+  on any agent later.
+- **`skills:` is refused at format 5**, by name: `field "skills" isn't
+  read from format 5: catalog modules are listed under modules`.
+  `modules:` in an older format is an unknown field.
+- **No restated mechanics.** How to use what the keep provides (screens,
+  speakers, chats, files, connections, approvals) is taught by the keep's
+  own **built-in modules**, which ship with Keep Cmd and change with it.
+  A job says what it does with them, never how the keep works: "put the
+  recipe card on the kitchen screen", not the command that does it. From
+  format 5, the lint refuses a `persona` or `instructions` that names a
+  `keepcmd` command a built-in module teaches:
+
+  | Command | Taught by |
+  |---|---|
+  | `keepcmd display publish`, `clear`, `scroll`, `query`, `list` | `output.screens` |
+  | `keepcmd voice handoff` | `channel.voice` |
+  | `keepcmd presence assert` | `channel.voice.shared` |
+  | `keepcmd resource invoke` | `resource.connections` |
+  | `keepcmd acquire` | `core.permissions` |
+
+  The list is the keep's (`blueprintcheck -mechanics` prints it), checked
+  in as `scripts/mechanics.json`; regenerate it when the keep's list
+  changes. Commands no built-in module teaches yet (`keepcmd hh agent …`,
+  `keepcmd chat add-agent`) are still the job's to explain.
+
 ### What a blueprint never contains
 
 There is no field for any of these, so they can't be written:
@@ -226,5 +276,5 @@ There is no field for any of these, so they can't be written:
   rules, connections, plugin configuration, secrets, schedules, any keep id.
 - **Anything personal:** the owner's notes, the agent's memory, its files,
   transcripts, history, attachments.
-- **Code:** no scripts, binaries or hooks. Skills and plugins are named by
-  catalog slug.
+- **Code:** no scripts, binaries or hooks. Catalog modules and plugins are
+  named by catalog slug.

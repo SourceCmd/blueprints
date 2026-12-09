@@ -1,0 +1,29 @@
+{
+  "mechanics": [
+    {
+      "pattern": "\\bkeepcmd\\s+display\\s+(publish|clear|scroll|query|list)\\b",
+      "command": "keepcmd display",
+      "module": "output.screens"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+voice\\s+handoff\\b",
+      "command": "keepcmd voice handoff",
+      "module": "channel.voice"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+presence\\s+assert\\b",
+      "command": "keepcmd presence assert",
+      "module": "channel.voice.shared"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+resource\\s+invoke\\b",
+      "command": "keepcmd resource invoke",
+      "module": "resource.connections"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+acquire\\b",
+      "command": "keepcmd acquire",
+      "module": "core.permissions"
+    }
+  ]
+}
