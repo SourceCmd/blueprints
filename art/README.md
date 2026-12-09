@@ -1,9 +1,9 @@
 # Art
 
-Photos for blueprints, kept here until blueprint format 4 (source-cmd#1543)
-lets a blueprint carry one. `scripts/release.sh` packs only `blueprints/`,
-so nothing here is published, and `build-index.py` refuses any file beside a
-`blueprint.yaml` until then.
+Photos for blueprints, kept here until their blueprint moves to format 4
+(SCHEMA.md, "Format 4") and names one. `scripts/release.sh` packs only
+`blueprints/`, so nothing here is published, and `build-index.py` refuses a
+`photo.jpg` beside a `blueprint.yaml` that doesn't name it.
 
 Per blueprint, `art/<namespace>/<slug>/`:
 

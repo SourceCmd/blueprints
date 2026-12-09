@@ -7,7 +7,7 @@ and formats they know and refuse everything else by name.
 
 | Kind | Formats keeps read | What it is |
 |---|---|---|
-| `agent` | `1`, `2`, `3` | One agent's job layer |
+| `agent` | `1`, `2`, `3`, `4` | One agent's job layer |
 
 Other kinds (a bundle of agents, a household recipe, a routine) may come
 later, each with its own format numbering.
@@ -20,7 +20,8 @@ later, each with its own format numbering.
 - **A file without `kind` is refused.** Hearth's old proposal format
   (`blueprint_schema: 1`, `items:`) is retired, and such a file is refused
   as "made for Hearth's old blueprint format".
-- **A file is at most 64 KB**, one YAML document.
+- **A file is at most 64 KB**, one YAML document. Beside it sits nothing
+  else, except a format-4 blueprint's `photo.jpg`.
 - **A blueprint never grants.** Its `asks` are what the agent will ask for,
   written down ahead of time, each with why. The owner decides, on their
   keep, at review. A declared risk (`risk:`) is an unknown field: the keep
@@ -161,6 +162,61 @@ The catalog's agents are reasonably permissive for now: the review
 pre-ticks reads-only tools, the open web and the agent's own folder. A
 folder the owner must pick, plugins and anything the keep considers
 sensitive (a shell, a write outside its folder) stay unticked.
+
+### Format 4: a photo, a voice, and a household's screens and speakers
+
+Format 4 (D-473) adds a photo, the voice a household talks to it with, and
+two household needs. Every addition is optional. Keeps that read only
+formats 1 to 3 skip the blueprint, and each field below is refused, as an
+unknown field, in a blueprint of an older format.
+
+```yaml
+kind: agent
+format: 4
+photo: photo.jpg                  # the file beside blueprint.yaml; nothing else
+
+voice:                            # household only; Loop ignores it
+  wake_word: Hey Gusto            # a suggestion, shown at setup; at most 40 characters
+  fallback_wake_word: Hey Jarvis  # one of Home Assistant's built-in wake words
+
+needs:
+  displays:
+    why: Shows recipe cards and technique videos while you cook.
+  voice:
+    why: Built to be talked to hands-free in the kitchen.
+  plugins: [...]                  # as before
+```
+
+- **`photo`** is always `photo.jpg`, at
+  `blueprints/<namespace>/<slug>/photo.jpg`. It must be a **baseline**
+  (not progressive) JPEG, **exactly 512×512**, **at most 256 KB**, 8-bit,
+  grey or colour, with **no metadata**: no EXIF, XMP, ICC profile, IPTC,
+  comment, JFIF thumbnail or any other APPn segment (a bare JFIF header is
+  fine), and nothing after the image's end. `exiftool -all=` or
+  ImageMagick's `-strip -interlace none` gives one. The index lists its
+  sha256 beside the YAML's, so the signature covers it, and the release's
+  `catalog.tar.gz` carries it. A `photo.jpg` without `photo:` in the file,
+  or `photo:` without the file, is refused. The keep sets it as the
+  agent's default photo; the owner may change it.
+- **Review rule for photos (the reviewer checks; no lint can):** original
+  art only. **No real person's likeness**, a `persona` blueprint's
+  included, and **no well-known character** (from film, TV, games, books,
+  comics or brands).
+- **`voice.wake_word`** is the wake word the job suggests, at most 40
+  characters on one line. The keep never sets it: it lives in Home
+  Assistant, where a custom one means training an openWakeWord model. It
+  appears on the review as a hint.
+- **`voice.fallback_wake_word`** is what works until then, and must be one
+  of Home Assistant's built-in wake words, spelled exactly: `Okay Nabu`,
+  `Hey Jarvis`, `Hey Mycroft` or `Alexa`. Those four ship with both the
+  openWakeWord add-on and on-device microWakeWord (Voice PE), so the hint
+  holds on either kind of speaker. openWakeWord's `Hey Rhasspy` isn't on
+  the list: microWakeWord doesn't have it.
+- **`needs.displays`** and **`needs.voice`** each hold only a `why`, a
+  short line (at most 300 bytes), and are review lines for a household:
+  whether it has a screen, and whether Home Assistant is connected. They
+  never block a create. `needs.voice` also adds "Reachable by voice" for
+  the owner, pre-ticked; unticked, the agent isn't published for voice.
 
 ### What a blueprint never contains
 

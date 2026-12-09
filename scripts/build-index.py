@@ -4,8 +4,9 @@
 The index is the one file a keep verifies (one Ed25519 signature over its
 exact bytes) before it stores anything from this catalog. It names every
 blueprint, its kind, format and version, a summary for browsing, and the
-sha256 of its file, so the signature covers every version number and every
-byte: a rollback or a tampered file is detectable.
+sha256 of each of its files (blueprint.yaml, and from format 4 its photo.jpg),
+so the signature covers every version number and every byte: a rollback or a
+tampered file is detectable.
 
 This script is the catalog's lint and build in one. It applies:
 
@@ -16,7 +17,11 @@ This script is the catalog's lint and build in one. It applies:
     and the file's place in the tree; a persona's "Who you are, and aren't"
     guardrails and "inspired by" summary; a character's "Who you are"; no
     personal data (emails, phone numbers, IP addresses, home-folder paths,
-    secrets).
+    secrets);
+  * a format-4 photo's shape: a baseline JPEG, exactly 512x512, at most
+    256 KB, with no metadata (EXIF, XMP, ICC, comments or anything else in
+    an APPn segment beyond a bare JFIF header). Whether it's original art
+    is the reviewer's call (SCHEMA.md, "Format 4").
 
 Keeps parse every file again with their own parser before storing it, and
 the publish step runs that same parser over this build's output, so the two
@@ -45,9 +50,12 @@ INDEX_SCHEMA = 1
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLUEPRINTS_DIR = os.path.join(REPO_ROOT, "blueprints")
 FILE_NAME = "blueprint.yaml"
+PHOTO_NAME = "photo.jpg"
 MAX_BYTES = 64 << 10
+PHOTO_MAX_BYTES = 256 << 10
+PHOTO_SIDE = 512
 
-FORMATS = {"agent": [1, 2, 3]}
+FORMATS = {"agent": [1, 2, 3, 4]}
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}/[a-z0-9][a-z0-9-]{0,63}$")
 SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
@@ -87,6 +95,18 @@ PLUGIN = {"plugin", "actions", "why", "optional"}
 # of the plugin, reads (the default) or everything.
 PLUGIN_2 = PLUGIN | {"grant"}
 GRANTS = ["reads", "everything"]
+# Format 4 (D-473): a photo beside the file, the voice it suggests, and the
+# household's screens and voice it wants, each with why.
+TOP_4 = TOP | {"photo", "voice"}
+VOICE = {"wake_word", "fallback_wake_word"}
+NEEDS_4 = NEEDS | {"displays", "voice"}
+NEED_WHY = {"why"}
+WAKE_WORD_MAX = 40
+# Home Assistant's built-in wake words that work both in the openWakeWord
+# add-on (Wyoming) and on-device with microWakeWord (Voice PE, S3-BOX): the
+# fallback has to work on whatever speaker the household has. openWakeWord
+# also ships "Hey Rhasspy", which microWakeWord doesn't, so it's left out.
+FALLBACK_WAKE_WORDS = ["Okay Nabu", "Hey Jarvis", "Hey Mycroft", "Alexa"]
 
 PERSONA_SECTION = "Who you are, and aren't"
 CHARACTER_SECTION = "Who you are"
@@ -177,7 +197,7 @@ def fold(s):
 
 
 def validate(doc, p):
-    """The format: SCHEMA.md, agent formats 1 to 3."""
+    """The format: SCHEMA.md, agent formats 1 to 4."""
     if not isinstance(doc, dict):
         p.add("not a YAML mapping")
         return None
@@ -196,7 +216,7 @@ def validate(doc, p):
         p.add("format %r isn't one keeps read for kind %s (%s)" % (fmt, kind, FORMATS[kind]))
         return None
 
-    check_keys(p, doc, TOP, "the file")
+    check_keys(p, doc, TOP_4 if fmt >= 4 else TOP, "the file")
     if not isinstance(doc.get("id"), str) or not ID_RE.match(doc["id"]):
         p.add("id must be <author namespace>/<slug>, lowercase (e.g. sourcecmd/researcher)")
     if not isinstance(doc.get("version"), str) or not SEMVER_RE.match(doc["version"]):
@@ -312,7 +332,28 @@ def validate(doc, p):
             seen_manage.add(m["action"])
         check_text(p, "asks.manage[%d].why" % i, m.get("why"), 300, True)
 
-    needs = check_keys(p, doc.get("needs") or {}, NEEDS, "needs")
+    if "photo" in doc and doc["photo"] != PHOTO_NAME:
+        p.add("photo must be %s (the file beside %s)" % (PHOTO_NAME, FILE_NAME))
+    if "voice" in doc:
+        voice = check_keys(p, doc["voice"], VOICE, "voice")
+        ww = voice.get("wake_word")
+        if ww is not None:
+            if not isinstance(ww, str) or not ww.strip():
+                p.add("voice.wake_word must be text")
+            elif len(ww) > WAKE_WORD_MAX or "\n" in ww or "\t" in ww:
+                p.add("voice.wake_word is one line of at most %d characters" % WAKE_WORD_MAX)
+            else:
+                check_text(p, "voice.wake_word", ww, 4 * WAKE_WORD_MAX, True)
+        fb = voice.get("fallback_wake_word")
+        if fb is not None and fb not in FALLBACK_WAKE_WORDS:
+            p.add("voice.fallback_wake_word must be one of Home Assistant's built-in wake words: %s"
+                  % ", ".join(FALLBACK_WAKE_WORDS))
+
+    needs = check_keys(p, doc.get("needs") or {}, NEEDS_4 if fmt >= 4 else NEEDS, "needs")
+    for k in ("displays", "voice"):
+        if k in needs:
+            n = check_keys(p, needs[k], NEED_WHY, "needs.%s" % k)
+            check_text(p, "needs.%s.why" % k, n.get("why"), 300, True)
     for i, pl in enumerate(as_list(p, needs.get("plugins"), "needs.plugins")):
         pl = check_keys(p, pl, PLUGIN_2 if fmt >= 2 else PLUGIN, "needs.plugins[%d]" % i)
         if not isinstance(pl.get("plugin"), str) or not SLUG_RE.match(pl["plugin"]):
@@ -327,6 +368,89 @@ def validate(doc, p):
         if pl.get("grant") is not None and pl["grant"] not in GRANTS:
             p.add("needs.plugins[%d].grant must be reads or everything" % i)
     return doc
+
+
+# JPEG markers (ITU T.81, Annex B).
+SOI, EOI, SOS, SOF0, APP0, COM = 0xD8, 0xD9, 0xDA, 0xC0, 0xE0, 0xFE
+# Segments a plain baseline image is made of, besides SOF0, SOS and a bare
+# JFIF APP0: quantization and Huffman tables, the restart interval.
+PLAIN_SEGMENTS = {0xDB: "DQT", 0xC4: "DHT", 0xDD: "DRI"}
+
+
+def check_photo(b):
+    """A blueprint's photo: a baseline JPEG, exactly 512x512, at most 256 KB,
+    with no metadata. Walks the JPEG's markers (no image library needed) and
+    returns what's wrong, or [] when it's fine. The keep decodes it again
+    before it uses it (validAvatarJPEG)."""
+    out = []
+    if len(b) > PHOTO_MAX_BYTES:
+        out.append("%d bytes; at most %d (256 KB)" % (len(b), PHOTO_MAX_BYTES))
+    if b[:2] != b"\xff\xd8":
+        return out + ["isn't a JPEG"]
+    i, n, sof, scans = 2, len(b), None, 0
+    while True:
+        if i >= n or b[i] != 0xFF:
+            return out + ["isn't a well-formed JPEG (no marker at byte %d)" % i]
+        while i < n and b[i] == 0xFF:  # fill bytes
+            i += 1
+        if i >= n:
+            return out + ["isn't a well-formed JPEG (ends in a marker)"]
+        m = b[i]
+        i += 1
+        if m == EOI:
+            if i != n:
+                out.append("holds %d bytes after the end of the image" % (n - i))
+            break
+        if m == SOI or 0xD0 <= m <= 0xD7 or m == 0x01:
+            return out + ["isn't a well-formed JPEG (stray marker 0x%02X)" % m]
+        if i + 2 > n:
+            return out + ["isn't a well-formed JPEG (cut short)"]
+        length = int.from_bytes(b[i:i + 2], "big")
+        if length < 2 or i + length > n:
+            return out + ["isn't a well-formed JPEG (a segment runs past the end)"]
+        seg = b[i + 2:i + length]
+        i += length
+        if m == SOF0:
+            if sof is not None:
+                out.append("has more than one frame")
+            if len(seg) < 6:
+                return out + ["isn't a well-formed JPEG (short frame header)"]
+            sof = (seg[0], int.from_bytes(seg[1:3], "big"), int.from_bytes(seg[3:5], "big"), seg[5])
+        elif 0xC1 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+            out.append("isn't a baseline JPEG (SOF%d: %s)" % (m - 0xC0, "progressive" if m in (0xC2, 0xC6, 0xCA, 0xCE) else "not baseline"))
+            return out
+        elif m == APP0:
+            if seg[:5] != b"JFIF\x00" or len(seg) < 14:
+                out.append("holds metadata (an APP0 segment that isn't a bare JFIF header)")
+            elif seg[12] or seg[13] or len(seg) != 14:
+                out.append("holds metadata (a JFIF thumbnail)")
+        elif 0xE1 <= m <= 0xEF:
+            what = {0xE1: "EXIF or XMP", 0xE2: "an ICC profile", 0xED: "IPTC", 0xEE: "an Adobe segment"}.get(m, "APP%d" % (m - 0xE0))
+            out.append("holds metadata (%s)" % what)
+        elif m == COM:
+            out.append("holds metadata (a comment)")
+        elif m == SOS:
+            if sof is None:
+                return out + ["isn't a well-formed JPEG (a scan before the frame)"]
+            scans += 1
+            # Entropy-coded data runs to the next marker that isn't a stuffed
+            # 0xFF00 or a restart.
+            while i < n:
+                if b[i] == 0xFF and i + 1 < n and b[i + 1] != 0x00 and not 0xD0 <= b[i + 1] <= 0xD7 and b[i + 1] != 0xFF:
+                    break
+                i += 1
+        elif m not in PLAIN_SEGMENTS:
+            out.append("holds a segment a plain photo doesn't need (0x%02X)" % m)
+    if sof is None or scans == 0:
+        return out + ["isn't a baseline JPEG (no baseline frame or no scan)"]
+    precision, height, width, comps = sof
+    if precision != 8:
+        out.append("has %d-bit samples; a baseline JPEG has 8" % precision)
+    if comps not in (1, 3):
+        out.append("has %d colour components; 1 (grey) or 3 (colour)" % comps)
+    if (width, height) != (PHOTO_SIDE, PHOTO_SIDE):
+        out.append("is %dx%d; exactly %dx%d" % (width, height, PHOTO_SIDE, PHOTO_SIDE))
+    return out
 
 
 def texts(doc):
@@ -347,8 +471,14 @@ def texts(doc):
         out += [("asks.folders[%d].label" % i, f.get("label")), ("asks.folders[%d].why" % i, f.get("why"))]
     for i, m in enumerate(asks.get("manage") or []):
         out.append(("asks.manage[%d].why" % i, m.get("why")))
-    for i, pl in enumerate((doc.get("needs") or {}).get("plugins") or []):
+    needs = doc.get("needs") or {}
+    for i, pl in enumerate(needs.get("plugins") or []):
         out.append(("needs.plugins[%d].why" % i, pl.get("why")))
+    for k in ("displays", "voice"):
+        if isinstance(needs.get(k), dict):
+            out.append(("needs.%s.why" % k, needs[k].get("why")))
+    voice = doc.get("voice") or {}
+    out += [("voice.wake_word", voice.get("wake_word")), ("voice.fallback_wake_word", voice.get("fallback_wake_word"))]
     return [(k, v) for k, v in out if isinstance(v, str)]
 
 
@@ -399,8 +529,13 @@ def ask_report(doc):
         out.append("a folder the owner picks (%s), %s" % (f["label"], f["access"]))
     for m in asks.get("manage") or []:
         out.append("manage: " + m["action"])
-    for pl in (doc.get("needs") or {}).get("plugins") or []:
+    needs = doc.get("needs") or {}
+    for pl in needs.get("plugins") or []:
         out.append("plugin " + pl["plugin"] + (", optional" if pl.get("optional") else ""))
+    if needs.get("displays"):
+        out.append("a household screen")
+    if needs.get("voice"):
+        out.append("voice")
     return out
 
 
@@ -415,10 +550,13 @@ def discover():
             d = os.path.join(ns_dir, slug)
             if not os.path.isdir(d):
                 continue
-            extra = sorted(set(os.listdir(d)) - {FILE_NAME})
+            extra = sorted(set(os.listdir(d)) - {FILE_NAME, PHOTO_NAME})
             if extra:
-                sys.exit("blueprints/%s/%s holds files other than %s: %s" % (ns, slug, FILE_NAME, ", ".join(extra)))
-            yield "blueprints/%s/%s/%s" % (ns, slug, FILE_NAME), os.path.join(d, FILE_NAME)
+                sys.exit("blueprints/%s/%s holds files other than %s and %s: %s"
+                         % (ns, slug, FILE_NAME, PHOTO_NAME, ", ".join(extra)))
+            photo = os.path.join(d, PHOTO_NAME)
+            yield ("blueprints/%s/%s/%s" % (ns, slug, FILE_NAME), os.path.join(d, FILE_NAME),
+                   photo if os.path.exists(photo) else None)
 
 
 def main():
@@ -432,7 +570,7 @@ def main():
     out_path = None if check_only else (args[1] if len(args) > 1 else os.path.join(REPO_ROOT, "index.json"))
 
     entries, failed = {}, 0
-    for rel, path in discover():
+    for rel, path, photo_path in discover():
         p = Problems(rel)
         with open(path, "rb") as f:
             data = f.read()
@@ -450,6 +588,17 @@ def main():
                 p.add("isn't valid YAML: %s" % str(e).splitlines()[0])
         if doc is not None and not p.items:
             lint(doc, rel, p)
+        photo = None
+        if doc is not None and not p.items:
+            if "photo" in doc and photo_path is None:
+                p.add("photo names %s, but there's no %s beside %s" % (PHOTO_NAME, PHOTO_NAME, FILE_NAME))
+            elif "photo" not in doc and photo_path is not None:
+                p.add("%s sits beside %s, which doesn't name it (photo: %s, format 4)" % (PHOTO_NAME, FILE_NAME, PHOTO_NAME))
+            elif photo_path is not None:
+                with open(photo_path, "rb") as f:
+                    photo = f.read()
+                for m in check_photo(photo):
+                    p.add("%s: %s" % (PHOTO_NAME, m))
         if p.items:
             failed += 1
             print("FAIL %s" % rel)
@@ -469,6 +618,8 @@ def main():
             "apps": doc["apps"],
             "files": {FILE_NAME: hashlib.sha256(data).hexdigest()},
         }
+        if photo is not None:
+            entries[doc["id"]]["files"][PHOTO_NAME] = hashlib.sha256(photo).hexdigest()
         if doc.get("min_keep_version"):
             entries[doc["id"]]["min_keep_version"] = doc["min_keep_version"]
 
