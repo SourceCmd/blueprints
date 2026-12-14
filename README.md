@@ -63,7 +63,7 @@ tests/                                          the build's tests: python3 -m un
 art/                                            photos not yet in a blueprint, and their originals
 ```
 
-The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, formats 1 to 5, strict,
+The format is in [SCHEMA.md](SCHEMA.md): `kind: agent`, formats 1 to 6, strict,
 job layer only.
 
 ## Curation

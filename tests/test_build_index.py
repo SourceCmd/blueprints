@@ -280,6 +280,46 @@ class Format5(unittest.TestCase):
         self.assertEqual(problems(GUSTO_LIKE % {"format": 5, "extra": ok}), [])
 
 
+def with_bio(fmt, bio):
+    """GUSTO_LIKE at fmt with agent.bio set (inside the agent block)."""
+    text = GUSTO_LIKE % {"format": fmt, "extra": ""}
+    return text.replace("  instructions: Does a sample job.\n", "  instructions: Does a sample job.\n  bio: %s\n" % bio)
+
+
+class Format6(unittest.TestCase):
+    def test_bio_passes(self):
+        self.assertEqual(problems(with_bio(6, "A sample agent for the tests.")), [])
+
+    def test_no_bio_passes(self):
+        self.assertEqual(problems(GUSTO_LIKE % {"format": 6, "extra": FORMAT_4 + MODULES}), [])
+
+    def test_bio_refused_before_format_6(self):
+        got = problems(with_bio(5, "A sample agent."))
+        self.assertTrue(any("unknown field 'bio'" in m for m in got), got)
+
+    def test_280_characters_pass(self):
+        self.assertEqual(problems(with_bio(6, "é" * 280)), [])
+
+    def test_281_characters_refused(self):
+        self.assertEqual(problems(with_bio(6, "a" * 281)), ["agent.bio is 281 characters; at most 280"])
+
+    def test_counted_as_the_keep_cleans_it(self):
+        # 560 bytes as written, 279 characters once whitespace runs are one space.
+        self.assertEqual(problems(with_bio(6, '"%s"' % ("a   " * 140))), [])
+
+    def test_clean_bio(self):
+        self.assertEqual(bi.clean_bio("  Hi\n\n  there\u202e!\u200f "), "Hi there!")
+
+    def test_published_bios_fit(self):
+        import yaml, glob
+        for path in glob.glob(os.path.join(ROOT, "blueprints", "*", "*", "blueprint.yaml")):
+            with open(path) as f:
+                doc = yaml.safe_load(f)
+            bio = doc["agent"].get("bio")
+            self.assertTrue(bio, path)
+            self.assertLessEqual(len(bi.clean_bio(bio)), bi.BIO_MAX, path)
+
+
 class Mechanics(unittest.TestCase):
     """The lint against restated mechanics, from format 5."""
 
