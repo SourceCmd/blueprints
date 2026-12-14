@@ -58,7 +58,7 @@ MAX_BYTES = 64 << 10
 PHOTO_MAX_BYTES = 256 << 10
 PHOTO_SIDE = 512
 
-FORMATS = {"agent": [1, 2, 3, 4, 5]}
+FORMATS = {"agent": [1, 2, 3, 4, 5, 6]}
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}/[a-z0-9][a-z0-9-]{0,63}$")
 SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
@@ -113,6 +113,10 @@ MODULES_MAX = 32
 MODULE_ID_RE = re.compile(r"^[a-z0-9_][a-z0-9_-]{0,39}/[a-z0-9_][a-z0-9_-]{0,63}$")
 # Fields a later format no longer reads: refused by name, saying what took
 # their place, in a file of that format or later.
+# Format 6 (D-506): the agent's bio, a short "who is this" for the people
+# in its chats, at most BIO_MAX characters once cleaned as the Keep cleans it.
+AGENT_6 = AGENT_3 | {"bio"}
+BIO_MAX = 280
 DROPPED = {5: [("skills", "catalog modules are listed under modules")]}
 
 # The lint against restated mechanics (format 5): the `keepcmd` commands
@@ -190,6 +194,24 @@ def check_text(p, field, v, cap, required):
         p.add("%s holds a control character" % field)
 
 
+def clean_bio(s):
+    """The bio as the Keep keeps and shows it (blueprint.CleanBio): controls
+    and direction-flipping characters dropped, whitespace runs one space."""
+    out, space = [], False
+    for c in s:
+        o = ord(c)
+        if c.isspace():
+            space = True
+            continue
+        if o < 0x20 or 0x7F <= o <= 0x9F or 0x202A <= o <= 0x202E or 0x2066 <= o <= 0x2069 or o in (0x200E, 0x200F, 0x061C):
+            continue
+        if space and out:
+            out.append(" ")
+        space = False
+        out.append(c)
+    return "".join(out)
+
+
 def as_list(p, v, field):
     if v is None:
         return []
@@ -227,7 +249,7 @@ def fold(s):
 
 
 def validate(doc, p):
-    """The format: SCHEMA.md, agent formats 1 to 5."""
+    """The format: SCHEMA.md, agent formats 1 to 6."""
     if not isinstance(doc, dict):
         p.add("not a YAML mapping")
         return None
@@ -283,7 +305,7 @@ def validate(doc, p):
     if mkv is not None and (not isinstance(mkv, str) or not SEMVER_RE.match(mkv)):
         p.add("min_keep_version must be semver (0.9.0)")
 
-    agent = check_keys(p, doc.get("agent"), AGENT_3 if fmt >= 3 else AGENT, "agent")
+    agent = check_keys(p, doc.get("agent"), AGENT_6 if fmt >= 6 else AGENT_3 if fmt >= 3 else AGENT, "agent")
     if "hears" in agent and agent["hears"] not in ("mentions", "everything"):
         p.add("agent.hears is mentions or everything")
     if "shows_working" in agent and not isinstance(agent["shows_working"], bool):
@@ -291,6 +313,9 @@ def validate(doc, p):
     check_text(p, "agent.name", agent.get("name"), 60, True)
     check_text(p, "agent.persona", agent.get("persona"), 4 << 10, False)
     check_text(p, "agent.job", agent.get("job"), 120, True)
+    check_text(p, "agent.bio", agent.get("bio"), 4 * BIO_MAX, False)
+    if isinstance(agent.get("bio"), str) and len(clean_bio(agent["bio"])) > BIO_MAX:
+        p.add("agent.bio is %d characters; at most %d" % (len(clean_bio(agent["bio"])), BIO_MAX))
     check_text(p, "agent.instructions", agent.get("instructions"), 32 << 10, True)
 
     hints = as_list(p, doc.get("personal_hints"), "personal_hints")

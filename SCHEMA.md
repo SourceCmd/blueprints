@@ -268,6 +268,37 @@ modules:                          # at most 32, each module once
   changes. Commands no built-in module teaches yet (`keepcmd hh agent …`,
   `keepcmd chat add-agent`) are still the job's to explain.
 
+### Format 6: the agent's bio
+
+Format 6 (D-506) adds `agent.bio`: a short "who is this" that the people
+in the agent's chats see when they tap it. Keeps that read only formats
+1 to 5 skip the blueprint (Keep Cmd 0.1.66 reads format 6). Every format-5
+field is read as before; `bio` in an older format is an unknown field.
+
+```yaml
+kind: agent
+format: 6
+min_keep_version: 0.1.66
+
+agent:
+  name: Rally
+  persona: |
+    ...
+  bio: >-
+    Books courts at its owner's racquet club. Ask it for squash at 6
+    tomorrow and it finds an open court and books it.
+  job: Court booker
+```
+
+- **Written for the others in the chat,** not for the agent: its persona
+  and what it's for, in a sentence or two. Never its instructions, and
+  nothing of its harness, model or what it can reach.
+- **Plain text, one paragraph,** at most 280 characters as the keep
+  keeps it: controls and direction-flipping characters dropped, every
+  run of whitespace (line breaks included) one space. Optional.
+- **The keep sets it at create.** An agent made earlier keeps its own bio
+  (none, or what its owner wrote) until its owner changes it.
+
 ### What a blueprint never contains
 
 There is no field for any of these, so they can't be written:
