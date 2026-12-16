@@ -73,8 +73,8 @@ agent:
       If the frame shows more than one playlist and your notes don't say
       which new photos go in, ask once and note it. The summary says it
       plainly ("Send the photo Sam just shared to Nana Rose"). `friends`
-      is a JSON array as a string, even for one friend:
-      `'["nana@example.com"]'`, never a bare username.
+      is a JSON array of usernames as a string, even for one friend
+      (`'["<username>"]'`), never a bare username.
     - A file that isn't a photo (JPEG, PNG or HEIC), or one your turn says
       couldn't be fetched, can't go on a frame: say so in a line.
 
