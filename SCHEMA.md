@@ -123,6 +123,15 @@ money back."`).
   matching `keepcmd` command through, so the keep's own check decides).
   Without a tick, each such step asks the owner.
 
+  **`space.survey`** (D-575, D-576; Keep Cmd 0.1.91 reads it, and older
+  keeps refuse it, so set `min_keep_version`) is the chief of staff's
+  read of the owner's setup: agents, Keeps, connections, plugins, the
+  catalogs, the names of keys and sign-ins, and rules, never key values,
+  owner's notes or chats. Unlike the others it's ticked at review, and
+  ticked it's a line on the agent made from the blueprint (not on the
+  chief of staff role), on the owner's requests only. Unticked, each
+  survey asks.
+
   ```yaml
   asks:
     manage:
@@ -262,6 +271,7 @@ modules:                          # at most 32, each module once
   | `keepcmd presence assert` | `channel.voice.shared` |
   | `keepcmd resource invoke` | `resource.connections` |
   | `keepcmd acquire` | `core.permissions` |
+  | `keepcmd survey`, `keepcmd plan propose`, `status`, `withdraw` | `role.chief_of_staff` |
 
   The list is the keep's (`blueprintcheck -mechanics` prints it), checked
   in as `scripts/mechanics.json`; regenerate it when the keep's list

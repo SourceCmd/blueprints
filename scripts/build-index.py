@@ -86,8 +86,12 @@ SKILL = {"skill", "version"}
 ASKS = {"tools", "network", "own_folder", "folders", "manage"}
 # Management asks (added to format 1, 2026-10-09): rights over the owner's
 # agents, by the keep's entity action. Never pre-ticked at review.
+# space.survey (D-575, D-576; Keep Cmd 0.1.91): the chief of staff's read of
+# the person's setup; ticked, the line names the agent made from it. The list
+# mirrors ManageActions in the Keep's internal/blueprint.
 MANAGE = {"action", "why"}
-MANAGE_ACTIONS = ["agent.create", "agent.update", "agent.add_to_chat", "agent.sleep", "agent.wake", "agent.retire"]
+MANAGE_ACTIONS = ["agent.create", "agent.update", "agent.add_to_chat", "agent.sleep", "agent.wake", "agent.retire",
+                  "space.survey"]
 TOOL = {"tool", "pattern", "why"}
 NETWORK = {"open", "host", "category", "why"}
 OWN_FOLDER = {"access", "why"}

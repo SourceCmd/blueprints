@@ -29,20 +29,24 @@ financial advice.
 
 | Blueprint | Job | What it is |
 |---|---|---|
-| `sourcecmd/chief-of-staff` | Chief of Staff | Makes, sets up, adds to chats and retires your agents when you or people in your chats ask |
+| `sourcecmd/chief-of-staff` | Chief of Staff | Talks a problem through with you, looks over your setup, and proposes a small plan you approve once: agents made or changed, added to chats, connected, and the rules they live under. Only you ask it (needs Keep Cmd 0.1.91) |
 | `sourcecmd/rally` | Court booker | Finds, books and cancels courts at your racquet club when you or your playing partners ask in a chat; every booking and cancellation asks you first. Needs the `verge_labs/club_automation` plugin |
 | `sourcecmd/nixie` | Photo frame keeper | Looks after your Nixplay frames and sends photos to your family's when you or they ask in a chat; every send and change asks you first. Needs the `verge_labs/nixplay` plugin |
 | `sourcecmd/flava-flave` | Hype Man | An AI persona inspired by Flavor Flav's public persona: hypes every win in your chat with a "Yeeeah boyyy!", a clock for the occasion ("It's PROMOTION O'CLOCK!") and a Hall of Fame. Hears every message and jumps in on a win, without being @-mentioned (needs Keep Cmd 0.1.52) |
 | `sourcecmd/gusto` | Sous chef | An invented character: a Creole sous chef you talk to while you cook, mostly by voice. Walks a recipe one step at a time, scales, converts and substitutes, rescues sauces, times a dinner to land on the hour, and puts clean recipe cards on your kitchen screen. Best with a Home Assistant voice speaker and a household screen; works in a chat too |
 
-**The Chief of Staff** asks for rights over your other agents (`asks.manage`
-in [SCHEMA.md](SCHEMA.md)): create agents in your space, change an agent's
+**The Chief of Staff** asks to look over your setup (`space.survey`:
+your agents, Keeps, connections, plugins, the catalogs, the names of your
+keys and your rules; never key values, your notes or your chats), on your
+requests only, and for rights over your other agents (`asks.manage` in
+[SCHEMA.md](SCHEMA.md)): create agents in your space, change an agent's
 name, instructions or model, add your agents to chats it's in, put them to
-sleep or wake them, retire them. None is ticked for you at review. Each one
-you leave unticked asks you every time it's needed; each one you tick it
-may do without asking, and with **Everyone** and "apply when they ask too",
-people in its chats may ask for it too. It runs `keepcmd` commands like any
-agent, and your keep's rules decide.
+sleep or wake them, retire them. Once you make it your chief of staff in
+My AIs, it proposes changes as a plan: one card in the chat, every line
+it thinks should be done ticked, risky ones marked, which you approve
+once. Keys and sign-ins stay yours to add on your phone. Without a plan
+it works step by step: each right you leave unticked asks you every time
+it's needed. It acts only on your own requests. Your keep's rules decide.
 
 **To take the capability away, retire the Chief of Staff** (or remove its
 rules on "What CoS may do"). That's the whole rollback: there's nothing else
