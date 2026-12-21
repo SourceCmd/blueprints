@@ -333,6 +333,9 @@ class Mechanics(unittest.TestCase):
         ("Run keepcmd presence assert --human <id>.", "channel.voice.shared"),
         ("Call `keepcmd resource invoke cal list_events '{}'`.", "resource.connections"),
         ("Ask with keepcmd acquire --kind resource.", "core.permissions"),
+        ("Read `keepcmd survey --agents` first.", "role.chief_of_staff"),
+        ("Post it with keepcmd plan propose --file plan.json.", "role.chief_of_staff"),
+        ("Check keepcmd plan status, or keepcmd plan withdraw it.", "role.chief_of_staff"),
     ]
     FINE = [
         "Put the recipe card on the kitchen screen.",
@@ -340,6 +343,8 @@ class Mechanics(unittest.TestCase):
         "Run `keepcmd hh agent list` first.",
         "The keepcmd display is in the kitchen.",
         "Use keepcmd chat reply as the turn says.",
+        "Read the survey before you suggest anything.",
+        "Propose a plan once the person agrees.",
     ]
 
     def doc(self, fmt, instructions, persona="Calm."):
@@ -351,7 +356,8 @@ class Mechanics(unittest.TestCase):
             items = json.load(f)["mechanics"]
         self.assertEqual(sorted(m["module"] for m in items),
                          ["channel.voice", "channel.voice.shared", "core.permissions",
-                          "output.screens", "resource.connections"])
+                          "output.screens", "resource.connections", "role.chief_of_staff",
+                          "role.chief_of_staff"])
         for m in items:
             self.assertEqual(sorted(m), ["command", "module", "pattern"])
         self.assertEqual(len(bi.MECHANICS), len(items))
@@ -383,6 +389,26 @@ class Mechanics(unittest.TestCase):
             for field in ("persona", "instructions"):
                 for rx, command, _ in bi.MECHANICS:
                     self.assertIsNone(rx.search(agent.get(field) or ""), "%s %s names %s" % (rel, field, command))
+
+
+class ManageAsks(unittest.TestCase):
+    """asks.manage: the Keep's actions over agents, and the survey (D-576)."""
+
+    def doc(self, actions):
+        lines = "".join("    - action: %s\n      why: Needs it.\n" % a for a in actions)
+        return INSTRUCTIONS_WITH % {"format": 6, "instructions": "Works.", "persona": '"Calm."'} + \
+            "asks:\n  manage:\n" + lines
+
+    def test_survey_accepted(self):
+        self.assertEqual(linted(self.doc(["agent.create", "space.survey"])), [])
+
+    def test_unknown_refused(self):
+        got = linted(self.doc(["space.rules"]))
+        self.assertTrue(any("asks.manage[0].action must be one of" in m for m in got), got)
+
+    def test_twice_refused(self):
+        got = linted(self.doc(["space.survey", "space.survey"]))
+        self.assertTrue(any("listed twice" in m for m in got), got)
 
 
 class Build(unittest.TestCase):

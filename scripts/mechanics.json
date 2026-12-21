@@ -24,6 +24,16 @@
       "pattern": "\\bkeepcmd\\s+acquire\\b",
       "command": "keepcmd acquire",
       "module": "core.permissions"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+survey\\b",
+      "command": "keepcmd survey",
+      "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+plan\\s+(propose|status|withdraw)\\b",
+      "command": "keepcmd plan propose",
+      "module": "role.chief_of_staff"
     }
   ]
 }
