@@ -355,9 +355,9 @@ class Mechanics(unittest.TestCase):
         with open(os.path.join(ROOT, "scripts", "mechanics.json")) as f:
             items = json.load(f)["mechanics"]
         self.assertEqual(sorted(m["module"] for m in items),
-                         ["channel.voice", "channel.voice.shared", "core.permissions",
-                          "output.screens", "resource.connections", "role.chief_of_staff",
-                          "role.chief_of_staff"])
+                         ["channel.voice", "channel.voice.shared", "core.identity",
+                          "core.permissions", "output.screens", "resource.connections"]
+                         + ["role.chief_of_staff"] * 6)
         for m in items:
             self.assertEqual(sorted(m), ["command", "module", "pattern"])
         self.assertEqual(len(bi.MECHANICS), len(items))
