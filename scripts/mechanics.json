@@ -1,9 +1,14 @@
 {
   "mechanics": [
     {
-      "pattern": "\\bkeepcmd\\s+display\\s+(publish|clear|scroll|query|list)\\b",
+      "pattern": "\\bkeepcmd\\s+display\\s+(publish|clear|scroll|query|list|power|snapshot|restart|kit|set|theme)\\b",
       "command": "keepcmd display",
       "module": "output.screens"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+chat\\s+members\\b",
+      "command": "keepcmd chat members",
+      "module": "core.identity"
     },
     {
       "pattern": "\\bkeepcmd\\s+voice\\s+handoff\\b",
@@ -33,6 +38,26 @@
     {
       "pattern": "\\bkeepcmd\\s+plan\\s+(propose|status|withdraw)\\b",
       "command": "keepcmd plan propose",
+      "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+hh\\s+agent\\s+photo\\b",
+      "command": "keepcmd hh agent photo",
+      "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+hh\\s+agent\\s+module\\s+(write|show|clear|undo)\\b",
+      "command": "keepcmd hh agent module write",
+      "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+events\\b",
+      "command": "keepcmd events",
+      "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+capabilities\\b",
+      "command": "keepcmd capabilities",
       "module": "role.chief_of_staff"
     }
   ]
