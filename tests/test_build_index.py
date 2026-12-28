@@ -357,7 +357,7 @@ class Mechanics(unittest.TestCase):
         self.assertEqual(sorted(m["module"] for m in items),
                          ["channel.voice", "channel.voice.shared", "core.identity",
                           "core.permissions", "output.screens", "resource.connections"]
-                         + ["role.chief_of_staff"] * 6)
+                         + ["role.chief_of_staff"] * 7)
         for m in items:
             self.assertEqual(sorted(m), ["command", "module", "pattern"])
         self.assertEqual(len(bi.MECHANICS), len(items))

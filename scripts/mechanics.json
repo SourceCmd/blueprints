@@ -59,6 +59,11 @@
       "pattern": "\\bkeepcmd\\s+capabilities\\b",
       "command": "keepcmd capabilities",
       "module": "role.chief_of_staff"
+    },
+    {
+      "pattern": "\\bkeepcmd\\s+blueprint\\s+diff\\b",
+      "command": "keepcmd blueprint diff",
+      "module": "role.chief_of_staff"
     }
   ]
 }
