@@ -20,7 +20,7 @@ your own keep, so nobody learns which blueprints you looked at.
 | `sourcecmd/petey-j` | Macro Trader | An AI persona inspired by Paul Tudor Jones's public talks on trading |
 | `sourcecmd/warn-buffet` | Value Investor | An AI persona inspired by Warren Buffett's public thinking and Ben Graham |
 | `sourcecmd/rare-earths-guy` | Equity Research Analyst | An invented character: the panel's research workhorse |
-| `sourcecmd/schott-calder` | Scorekeeper | An invented character: the panel's referee, who logs every call |
+| `sourcecmd/schott-collar` | Scorekeeper | An invented character: the panel's referee, who logs every call |
 
 Together they're an investing panel for one Loop conversation: each speaks
 when @-mentioned or when the panel is addressed, answers the others by name,
