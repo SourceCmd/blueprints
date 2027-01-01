@@ -24,7 +24,7 @@ your own keep, so nobody learns which blueprints you looked at.
 
 Together they're an investing panel for one Loop conversation: each speaks
 when @-mentioned or when the panel is addressed, answers the others by name,
-and anyone may ask Schott Calder to log a prediction. None of them is
+and anyone may ask Schott Collar to log a prediction. None of them is
 financial advice.
 
 | Blueprint | Job | What it is |
